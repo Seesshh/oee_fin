@@ -1,0 +1,37 @@
+{
+  "OEE": {
+    "model": "linear",
+    "rmse": 0.07418,
+    "mae": 0.05992
+  },
+  "AVAIL": {
+    "model": "linear",
+    "rmse": 0.07132,
+    "mae": 0.05694
+  },
+  "PERF": {
+    "model": "ridge",
+    "rmse": 0.05862,
+    "mae": 0.04661
+  },
+  "QUAL": {
+    "model": "rf",
+    "rmse": 0.0135,
+    "mae": 0.01096
+  },
+  "DT": {
+    "model": "ridge",
+    "rmse": 1425931.5454,
+    "mae": 1143170.98324
+  },
+  "APT": {
+    "model": "linear",
+    "rmse": 2054146.54515,
+    "mae": 1639863.61334
+  },
+  "PBT": {
+    "model": "linear",
+    "rmse": 0.0,
+    "mae": 0.0
+  }
+}

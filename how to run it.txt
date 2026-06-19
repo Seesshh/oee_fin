@@ -1,0 +1,160 @@
+================================================================
+ HOW TO RUN  —  OEE Prediction & Financial Performance Analysis
+ (Elements of Financial Engineering)
+ Subtopic: Machine Learning for Production Efficiency and
+           Financial Performance Analysis
+================================================================
+
+------------------------------------------------------------
+WHAT THIS PROJECT IS
+------------------------------------------------------------
+A self-contained, runnable machine-learning pipeline that:
+
+  1. Builds a realistic manufacturing dataset (OEE = Overall
+     Equipment Effectiveness, plus its component KPIs).
+  2. Trains ML models to PREDICT OEE / Availability /
+     Performance / Quality from order & product attributes.
+  3. Adds a FINANCIAL-ENGINEERING layer that converts every
+     OEE loss into monetary impact (cost of poor OEE, marginal
+     value of a +1pp OEE gain, NPV / payback of an improvement
+     project).
+  4. Serves a Flask web interface where a planner picks a
+     product + line + order size and instantly sees predicted
+     OEE and the contribution earned vs. lost.
+
+------------------------------------------------------------
+THE "DATASET PROBLEM" — WHAT WAS WRONG & HOW IT IS FIXED
+------------------------------------------------------------
+The original GitHub project (Veheled/ML_Prediction_OEE) is a
+master's thesis built WITH a pharmaceutical company
+(Dr. Pfleger Arzneimittel GmbH). Its data loader
+(modules/dataloader.py) pulls PROPRIETARY data from a private
+Microsoft AZURE ML datastore:
+
+    subscription_id = 'your_subscription_id'
+    Datastore.get(workspace, "your_prod_datastore")
+
+That data (FASTEC machine logs, Formate order data, Ruestmatrix
+changeover matrix) is NOT in the repository and is not public.
+So none of the notebooks can run — there is literally no data,
+and no Azure subscription to fetch it from. THAT is the dataset
+problem.
+
+FIX: this package replaces the missing Azure data with a
+faithful SYNTHETIC generator (generate_data.py) that reproduces
+the same schema and the same OEE accounting the thesis uses
+(OEE = Availability × Performance × Quality), so the entire
+pipeline runs offline on any machine. Column names, KPI targets
+(OEE, AVAIL, PERF, QUAL, DT, APT, PBT) and the model family
+(linear, ridge, decision tree, random forest, XGBoost,
+LightGBM) all mirror the original.
+
+------------------------------------------------------------
+REQUIREMENTS
+------------------------------------------------------------
+- Python 3.9 or newer
+
+------------------------------------------------------------
+SETUP
+------------------------------------------------------------
+1. (Optional but recommended) create a virtual environment:
+
+     python -m venv .venv
+     # Windows:
+     .venv\Scripts\activate
+     # macOS / Linux:
+     source .venv/bin/activate
+
+2. Install dependencies:
+
+     pip install -r requirements.txt
+
+------------------------------------------------------------
+RUN — STEP 1: build data + train models + financial report
+------------------------------------------------------------
+   python run_pipeline.py
+
+This runs everything end-to-end and produces:
+   data/oee_dataset.parquet        synthetic raw dataset
+   data/oee_dataset.csv            same data, CSV (open in Excel)
+   data/oee_features.parquet       engineered features
+   data/oee_financials.parquet     features + financial impact
+   models/<KPI>_<model>.joblib     best trained model per KPI
+   outputs/model_performance.csv   RMSE / MAE leaderboard
+   outputs/feature_importance_OEE.csv
+   outputs/financial_summary.json  loss bridge, NPV, etc.
+   FINANCIAL_REPORT.md             the headline write-up
+
+Typical runtime: under a minute on a laptop.
+
+------------------------------------------------------------
+RUN — STEP 2: launch the web interface
+------------------------------------------------------------
+   python app.py
+
+Then open your browser at:
+   http://localhost:5000
+
+The interface is a 7-tab interactive explainer that walks anyone
+through the whole product, no prior knowledge needed:
+
+   📌 Overview            — what the project is, the 5-step flow,
+                            non-technical + technical summaries.
+   ⚙️ How OEE Works       — the OEE formula with a live slider
+                            calculator you can play with.
+   🗂️ The Data            — dataset stats, OEE distribution chart,
+                            per-line chart, full column dictionary.
+   🤖 ML Models           — best-error-per-KPI chart, feature
+                            importance, full model leaderboard,
+                            plain-English algorithm explanations.
+   💰 Financial Eng.      — OEE loss bridge, value of +1pp OEE,
+                            NPV / payback, top-loss product Pareto,
+                            the financial formulas.
+   🎛️ Live Predictor      — pick product + line + quantity, get a
+                            live ML prediction of OEE/KPIs and the
+                            money earned vs. lost on that order.
+   🛠️ Tech & How to Run   — stack, run commands, file-by-file guide,
+                            list of outputs.
+
+(You must run run_pipeline.py at least once first, so the
+models and data exist.)
+
+TIP: you can also just double-click templates/index.html to open
+it in a browser WITHOUT the backend — every tab, chart and the
+OEE calculator still work using built-in data. Only the Live
+Predictor needs "python app.py" running for real ML output
+(otherwise it shows a clearly-labelled offline estimate).
+
+------------------------------------------------------------
+FILE-BY-FILE GUIDE
+------------------------------------------------------------
+generate_data.py   Synthetic OEE dataset generator (the data fix).
+features.py        Changeover-percentile & historic-time features.
+financials.py      Financial-engineering layer: cost of poor OEE,
+                   loss bridge, marginal value of OEE, project NPV.
+                   >>> EDIT COST_PARAMS here to use real plant
+                       economics (prices, machine rate, scrap cost).
+train_models.py    Trains & ranks ML models for each KPI target.
+run_pipeline.py    One-command orchestrator for the whole flow.
+app.py             Flask decision-support web interface.
+templates/index.html  The web UI.
+requirements.txt   Python dependencies.
+
+------------------------------------------------------------
+WHERE THE "FINANCIAL ENGINEERING" CONTENT LIVES
+------------------------------------------------------------
+- financials.py + FINANCIAL_REPORT.md:
+    * OEE loss bridge (waterfall from ideal to realised
+      contribution)
+    * Cost of poor OEE split into Availability / Performance /
+      Quality losses
+    * Marginal value of a +1 percentage-point OEE improvement
+    * NPV, payback and simple ROI of an efficiency-improvement
+      capital project (discounted cash-flow logic)
+- The web app converts a single predicted OEE into the
+  contribution lost on that specific order — i.e. ML output
+  expressed directly as financial performance.
+
+All monetary assumptions are explicit and editable in
+financials.py -> COST_PARAMS, so you can defend or swap them.
+================================================================

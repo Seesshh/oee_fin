@@ -1,0 +1,25 @@
+{
+  "loss_bridge": {
+    "ideal_contribution": 91995857.021088,
+    "availability_loss": 4087829.8145046066,
+    "performance_loss": 12543074.021088006,
+    "quality_loss": 3274785.0,
+    "realised_contribution": 76177998.0,
+    "total_oee_loss": 19905688.835592613
+  },
+  "value_of_1pp_oee": 1354454.247350136,
+  "improvement_project_npv": {
+    "npv": 3102765.8695987687,
+    "payback_years": 1.5,
+    "simple_roi": 0.6666666666666666,
+    "discount_rate": 0.1,
+    "horizon_years": 5
+  },
+  "cost_params": {
+    "revenue_per_unit": 0.85,
+    "variable_cost_per_unit": 0.35,
+    "machine_cost_per_hour": 240.0,
+    "scrap_cost_per_unit": 0.4,
+    "discount_rate": 0.1
+  }
+}

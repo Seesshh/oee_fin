@@ -1,0 +1,608 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>OEE × ML × Financial Engineering — Interactive Explainer</title>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/Chart.js/4.4.1/chart.umd.min.js"></script>
+<style>
+  :root{
+    --bg:#0c1018; --panel:#141b27; --panel2:#0f1623; --ink:#e9eef6; --muted:#93a1b8;
+    --line:#26313f; --accent:#4f8cff; --accent2:#7b5cff;
+    --good:#3ecf8e; --warn:#ffb84d; --bad:#ff6b6b; --chip:#1d2736;
+  }
+  *{box-sizing:border-box;}
+  html,body{margin:0;padding:0;}
+  body{font-family:'Segoe UI',system-ui,-apple-system,sans-serif;background:var(--bg);color:var(--ink);line-height:1.55;}
+  a{color:var(--accent);}
+  header{padding:22px 28px;border-bottom:1px solid var(--line);
+    background:linear-gradient(120deg,#101826,#0c1018);position:sticky;top:0;z-index:50;}
+  .brand{display:flex;align-items:center;gap:14px;flex-wrap:wrap;}
+  .logo{width:40px;height:40px;border-radius:10px;background:linear-gradient(135deg,var(--accent),var(--accent2));
+    display:flex;align-items:center;justify-content:center;font-weight:800;font-size:15px;color:#fff;}
+  h1{font-size:19px;margin:0;font-weight:700;}
+  .tag{font-size:12.5px;color:var(--muted);margin-top:2px;}
+  nav{display:flex;gap:6px;flex-wrap:wrap;padding:12px 24px 0;border-bottom:1px solid var(--line);
+    background:var(--bg);position:sticky;top:84px;z-index:40;}
+  .tab{padding:10px 16px;border-radius:9px 9px 0 0;cursor:pointer;font-size:14px;color:var(--muted);
+    border:1px solid transparent;border-bottom:none;user-select:none;white-space:nowrap;}
+  .tab:hover{color:var(--ink);background:var(--panel2);}
+  .tab.active{color:var(--ink);background:var(--panel);border-color:var(--line);font-weight:600;}
+  main{max-width:1120px;margin:0 auto;padding:28px 24px 80px;}
+  .page{display:none;animation:fade .25s ease;}
+  .page.active{display:block;}
+  @keyframes fade{from{opacity:0;transform:translateY(6px);}to{opacity:1;transform:none;}}
+  h2{font-size:22px;margin:4px 0 6px;}
+  h3{font-size:16px;margin:24px 0 10px;}
+  .lead{color:var(--muted);font-size:15px;max-width:760px;}
+  .card{background:var(--panel);border:1px solid var(--line);border-radius:14px;padding:22px;margin:16px 0;}
+  .grid{display:grid;gap:16px;}
+  .g3{grid-template-columns:repeat(3,1fr);}
+  .g4{grid-template-columns:repeat(4,1fr);}
+  @media(max-width:820px){.g3,.g4{grid-template-columns:1fr;}nav{top:104px;}}
+  .stat{background:var(--panel2);border:1px solid var(--line);border-radius:12px;padding:16px;text-align:center;}
+  .stat .v{font-size:26px;font-weight:800;}
+  .stat .l{font-size:11.5px;color:var(--muted);text-transform:uppercase;letter-spacing:.6px;margin-top:4px;}
+  .pill{display:inline-block;background:var(--chip);border:1px solid var(--line);border-radius:999px;
+    padding:4px 11px;font-size:12px;color:var(--muted);margin:3px 4px 3px 0;}
+  .flow{display:flex;gap:10px;flex-wrap:wrap;align-items:stretch;}
+  .step{flex:1;min-width:130px;background:var(--panel2);border:1px solid var(--line);border-radius:11px;padding:14px;}
+  .step .n{width:24px;height:24px;border-radius:7px;background:var(--accent);color:#fff;font-weight:700;
+    display:flex;align-items:center;justify-content:center;font-size:13px;margin-bottom:8px;}
+  .step h4{margin:0 0 4px;font-size:14px;}
+  .step p{margin:0;font-size:12.5px;color:var(--muted);}
+  .arrow{align-self:center;color:var(--muted);font-size:20px;}
+  .formula{background:var(--panel2);border:1px solid var(--line);border-radius:10px;padding:16px 18px;
+    font-family:'Consolas',monospace;font-size:15px;overflow-x:auto;}
+  .formula b{color:var(--accent);}
+  table{width:100%;border-collapse:collapse;font-size:13.5px;}
+  th,td{padding:9px 12px;text-align:left;border-bottom:1px solid var(--line);}
+  th{color:var(--muted);font-weight:600;font-size:12px;text-transform:uppercase;letter-spacing:.4px;}
+  td.num,th.num{text-align:right;font-variant-numeric:tabular-nums;}
+  tr:hover td{background:var(--panel2);}
+  .best{color:var(--good);font-weight:700;}
+  .bridge-row{display:flex;align-items:center;gap:12px;margin:8px 0;}
+  .bridge-row .lab{width:200px;font-size:13.5px;color:var(--muted);}
+  .bridge-row .barwrap{flex:1;background:var(--panel2);border-radius:6px;height:26px;overflow:hidden;border:1px solid var(--line);}
+  .bridge-row .bar{height:100%;display:flex;align-items:center;padding-left:8px;font-size:12px;font-weight:600;color:#fff;}
+  .bridge-row .amt{width:140px;text-align:right;font-variant-numeric:tabular-nums;font-size:13.5px;font-weight:600;}
+  label{display:block;font-size:13px;color:var(--muted);margin:14px 0 6px;}
+  select,input{width:100%;padding:10px 12px;border-radius:8px;border:1px solid var(--line);
+    background:var(--panel2);color:var(--ink);font-size:14px;}
+  button.run{margin-top:18px;width:100%;padding:12px;border:none;border-radius:9px;
+    background:linear-gradient(135deg,var(--accent),var(--accent2));color:#fff;font-size:15px;font-weight:700;cursor:pointer;}
+  button.run:hover{opacity:.93;}
+  .kbox{background:var(--panel2);border:1px solid var(--line);border-radius:11px;padding:14px;text-align:center;}
+  .kbox .v{font-size:24px;font-weight:800;}
+  .kbox .l{font-size:11px;color:var(--muted);text-transform:uppercase;letter-spacing:.5px;margin-top:3px;}
+  .progress{height:9px;background:var(--panel2);border-radius:5px;overflow:hidden;margin:8px 0 4px;border:1px solid var(--line);}
+  .progress>div{height:100%;background:linear-gradient(90deg,var(--good),var(--accent));transition:width .5s;}
+  .note{font-size:12.5px;color:var(--muted);background:var(--panel2);border-left:3px solid var(--accent);
+    padding:10px 14px;border-radius:0 8px 8px 0;margin:12px 0;}
+  .badge{font-size:11px;padding:2px 8px;border-radius:6px;background:var(--chip);border:1px solid var(--line);color:var(--muted);}
+  ul.clean{padding-left:18px;margin:8px 0;} ul.clean li{margin:6px 0;font-size:14px;}
+  .kv{display:grid;grid-template-columns:auto 1fr;gap:6px 16px;font-size:13.5px;}
+  .kv b{color:var(--muted);font-weight:600;}
+  .chartbox{position:relative;height:260px;}
+  .split2{display:grid;grid-template-columns:1fr 1fr;gap:18px;}
+  @media(max-width:820px){.split2{grid-template-columns:1fr;}}
+  .muted{color:var(--muted);} .ok{color:var(--good);} .er{color:var(--bad);} .wn{color:var(--warn);}
+  code{background:var(--panel2);padding:2px 6px;border-radius:5px;font-size:12.5px;border:1px solid var(--line);}
+  .tier{display:inline-block;font-size:11px;font-weight:700;padding:2px 7px;border-radius:5px;margin-right:6px;}
+</style>
+</head>
+<body>
+
+<header>
+  <div class="brand">
+    <div class="logo">OEE</div>
+    <div>
+      <h1>OEE × Machine Learning × Financial Engineering</h1>
+      <div class="tag">An interactive decision-support prototype · predict factory efficiency, price every loss in money</div>
+    </div>
+  </div>
+</header>
+
+<nav id="nav">
+  <div class="tab active" data-p="overview">📌 Overview</div>
+  <div class="tab" data-p="oee">⚙️ How OEE Works</div>
+  <div class="tab" data-p="data">🗂️ The Data</div>
+  <div class="tab" data-p="ml">🤖 ML Models</div>
+  <div class="tab" data-p="fin">💰 Financial Engineering</div>
+  <div class="tab" data-p="predict">🎛️ Live Predictor</div>
+  <div class="tab" data-p="tech">🛠️ Tech &amp; How to Run</div>
+</nav>
+
+<main>
+
+<!-- OVERVIEW -->
+<section class="page active" id="overview">
+  <h2>What is this project?</h2>
+  <p class="lead">A factory loses money in three invisible ways: machines sit idle, they run slower than they should, and they make defects. This tool <b>predicts</b> those losses with machine learning <b>before</b> a production order even runs, then <b>translates every loss into money</b> so a manager can decide what to fix first.</p>
+
+  <div class="grid g4">
+    <div class="stat"><div class="v" id="ov-orders">6,000</div><div class="l">Production orders</div></div>
+    <div class="stat"><div class="v" id="ov-oee">54%</div><div class="l">Average OEE</div></div>
+    <div class="stat"><div class="v er" id="ov-loss">19.9M</div><div class="l">Cost of poor OEE</div></div>
+    <div class="stat"><div class="v ok" id="ov-1pp">1.35M</div><div class="l">Value of +1% OEE</div></div>
+  </div>
+
+  <div class="card">
+    <h3 style="margin-top:0">The whole product in one picture</h3>
+    <div class="flow">
+      <div class="step"><div class="n">1</div><h4>Data</h4><p>Factory order, product &amp; changeover records (synthetic, mirrors the real pharma schema).</p></div>
+      <div class="arrow">→</div>
+      <div class="step"><div class="n">2</div><h4>Features</h4><p>Engineer changeover-time history &amp; product attributes the model can learn from.</p></div>
+      <div class="arrow">→</div>
+      <div class="step"><div class="n">3</div><h4>ML Models</h4><p>6 algorithms predict OEE, Availability, Performance, Quality.</p></div>
+      <div class="arrow">→</div>
+      <div class="step"><div class="n">4</div><h4>Financial layer</h4><p>Convert each predicted loss into money — cost of poor OEE, NPV, payback.</p></div>
+      <div class="arrow">→</div>
+      <div class="step"><div class="n">5</div><h4>Decision UI</h4><p>Planner simulates an order and instantly sees efficiency + money lost.</p></div>
+    </div>
+  </div>
+
+  <div class="split2">
+    <div class="card">
+      <h3 style="margin-top:0">For the non-technical reader</h3>
+      <ul class="clean">
+        <li><b>OEE</b> = a single 0–100% score for how well a machine actually performs vs. its perfect potential.</li>
+        <li>We use AI to <b>guess that score in advance</b> for any planned order.</li>
+        <li>Then we put a <b>price tag</b> on the gap between "perfect" and "predicted".</li>
+        <li>Result: managers rank what to fix by <b>money saved</b>, not gut feeling.</li>
+      </ul>
+    </div>
+    <div class="card">
+      <h3 style="margin-top:0">For the technical reader</h3>
+      <ul class="clean">
+        <li>Supervised regression on 7 KPI targets (OEE, AVAIL, PERF, QUAL, DT, APT, PBT).</li>
+        <li>Model bake-off: Linear, Ridge, Decision Tree, Random Forest, XGBoost, LightGBM.</li>
+        <li>Feature engineering: changeover percentiles, historic averages, encoded product/line.</li>
+        <li>Financial overlay: DCF-based NPV, payback, marginal value of OEE, loss-bridge waterfall.</li>
+      </ul>
+    </div>
+  </div>
+
+  <div class="note">📖 <b>Origin &amp; the "dataset problem":</b> based on a real master's thesis with Dr. Pfleger Arzneimittel (pharma). The original code pulled proprietary data from a private Azure datastore that isn't shipped with the repo — so nothing could run. This package replaces that with a faithful synthetic generator using the same schema and the same OEE accounting, so the entire pipeline runs offline.</div>
+</section>
+
+<!-- HOW OEE WORKS -->
+<section class="page" id="oee">
+  <h2>How OEE works</h2>
+  <p class="lead">OEE (Overall Equipment Effectiveness) is the gold-standard manufacturing KPI. It multiplies three factors, each between 0 and 1. Because they multiply, a weak link drags the whole score down — that's why an 80% / 80% / 80% factory only scores 51%.</p>
+
+  <div class="card">
+    <div class="formula" style="font-size:17px;text-align:center;"><b>OEE</b> = Availability × Performance × Quality</div>
+    <div class="grid g3" style="margin-top:18px;">
+      <div class="step"><h4 style="color:var(--accent)">Availability</h4><p>Did the machine run when it was supposed to? Lost to breakdowns &amp; changeovers (setup between products).</p>
+        <div class="formula" style="font-size:13px;margin-top:8px;">Run Time / Planned Time</div></div>
+      <div class="step"><h4 style="color:var(--accent2)">Performance</h4><p>Did it run at full speed? Lost to minor stops and slow cycles.</p>
+        <div class="formula" style="font-size:13px;margin-top:8px;">Actual / Ideal Speed</div></div>
+      <div class="step"><h4 style="color:var(--good)">Quality</h4><p>Were the units good? Lost to scrap and rework.</p>
+        <div class="formula" style="font-size:13px;margin-top:8px;">Good / Total Count</div></div>
+    </div>
+  </div>
+
+  <div class="split2">
+    <div class="card">
+      <h3 style="margin-top:0">The "six big losses"</h3>
+      <table>
+        <tr><th>Factor</th><th>Loss type</th></tr>
+        <tr><td>Availability</td><td>Breakdowns</td></tr>
+        <tr><td>Availability</td><td>Setup &amp; changeover</td></tr>
+        <tr><td>Performance</td><td>Minor stops / idling</td></tr>
+        <tr><td>Performance</td><td>Reduced speed</td></tr>
+        <tr><td>Quality</td><td>Startup rejects</td></tr>
+        <tr><td>Quality</td><td>Production defects</td></tr>
+      </table>
+    </div>
+    <div class="card">
+      <h3 style="margin-top:0">Try the multiplication yourself</h3>
+      <label>Availability: <span id="a-val" class="ok">90%</span></label>
+      <input type="range" id="a-slider" min="30" max="100" value="90">
+      <label>Performance: <span id="p-val" class="ok">90%</span></label>
+      <input type="range" id="p-slider" min="30" max="100" value="90">
+      <label>Quality: <span id="q-val" class="ok">98%</span></label>
+      <input type="range" id="q-slider" min="80" max="100" value="98">
+      <div class="kbox" style="margin-top:16px;"><div class="v" id="oee-calc">79.4%</div><div class="l">Resulting OEE</div></div>
+      <div class="note" id="oee-verdict">World-class OEE is around 85%. Most factories sit at 40–60%.</div>
+    </div>
+  </div>
+</section>
+
+<!-- DATA -->
+<section class="page" id="data">
+  <h2>The data</h2>
+  <p class="lead">Each row is one production order on one packaging line. The columns mirror the original pharmaceutical thesis schema (German names kept for fidelity). KPIs are computed with real OEE accounting, not random numbers.</p>
+
+  <div class="grid g4">
+    <div class="stat"><div class="v" id="d-orders">5,994</div><div class="l">Rows (orders)</div></div>
+    <div class="stat"><div class="v" id="d-prods">40</div><div class="l">Products (SKUs)</div></div>
+    <div class="stat"><div class="v" id="d-lines">6</div><div class="l">Production lines</div></div>
+    <div class="stat"><div class="v">51</div><div class="l">Columns</div></div>
+  </div>
+
+  <div class="split2">
+    <div class="card">
+      <h3 style="margin-top:0">Distribution of OEE across orders</h3>
+      <div class="chartbox"><canvas id="histChart"></canvas></div>
+      <p class="muted" style="font-size:13px;">A healthy bell shape centred near the plant mean — exactly what real OEE data looks like.</p>
+    </div>
+    <div class="card">
+      <h3 style="margin-top:0">Average performance by line</h3>
+      <div class="chartbox"><canvas id="lineChart"></canvas></div>
+      <p class="muted" style="font-size:13px;">All six lines perform similarly — differences are driven by product mix &amp; changeovers.</p>
+    </div>
+  </div>
+
+  <div class="card">
+    <h3 style="margin-top:0">What each column means</h3>
+    <table>
+      <tr><th>Column</th><th>Type</th><th>Meaning</th></tr>
+      <tr><td><code>ProductCode</code> / <code>Previous_ProductCode</code></td><td>ID</td><td>Current &amp; previous SKU — their difference sets changeover difficulty.</td></tr>
+      <tr><td><code>Code</code></td><td>ID</td><td>Production line.</td></tr>
+      <tr><td><code>OrderQuantity</code></td><td>number</td><td>Units to produce in the order.</td></tr>
+      <tr><td><code>FS_*, PBL_*, Tuben_*</code></td><td>number</td><td>Physical product dimensions (box, leaflet, tube).</td></tr>
+      <tr><td><code>CALC_WIRKSTOFF / ALUFOLIE / PACKGROESSE</code></td><td>category</td><td>Active substance, foil, pack size.</td></tr>
+      <tr><td><code>Auftragswechsel / Primär / Sekundär</code></td><td>ms</td><td>Total / primary / secondary changeover time.</td></tr>
+      <tr><td><code>PBT, DT, APT, OT</code></td><td>ms</td><td>Planned time, downtime, actual production time, operating time.</td></tr>
+      <tr><td class="ok"><code>OEE, AVAIL, PERF, QUAL</code></td><td>0–1 target</td><td>The KPIs the ML models predict.</td></tr>
+    </table>
+  </div>
+</section>
+
+<!-- ML -->
+<section class="page" id="ml">
+  <h2>The machine-learning models</h2>
+  <p class="lead">For every KPI we train six regression algorithms and keep the best one (lowest error). This "bake-off" is standard practice — no single algorithm wins every target.</p>
+
+  <div class="split2">
+    <div class="card">
+      <h3 style="margin-top:0">Best model error per KPI</h3>
+      <div class="chartbox"><canvas id="rmseChart"></canvas></div>
+      <p class="muted" style="font-size:13px;">Lower RMSE = better. OEE/AVAIL/PERF/QUAL predicted within ~0.01–0.07 on a 0–1 scale.</p>
+    </div>
+    <div class="card">
+      <h3 style="margin-top:0">What drives OEE? (feature importance)</h3>
+      <div class="chartbox"><canvas id="fiChart"></canvas></div>
+      <p class="muted" style="font-size:13px;">The model's ranking of which inputs matter most for predicting OEE.</p>
+    </div>
+  </div>
+
+  <div class="card">
+    <h3 style="margin-top:0">Full leaderboard</h3>
+    <div style="max-height:320px;overflow:auto;">
+      <table id="lbTable"><tr><th>KPI</th><th>Model</th><th class="num">Val RMSE</th><th class="num">Val MAE</th></tr></table>
+    </div>
+  </div>
+
+  <div class="card">
+    <h3 style="margin-top:0">The algorithms, explained simply</h3>
+    <div class="grid g3">
+      <div class="step"><h4>Linear / Ridge</h4><p>Draws the best straight-line relationship. Ridge adds a penalty to avoid over-fitting. Fast, interpretable baselines.</p></div>
+      <div class="step"><h4>Decision Tree</h4><p>A flowchart of yes/no questions. Easy to read but can overfit on its own.</p></div>
+      <div class="step"><h4>Random Forest</h4><p>Hundreds of trees vote together — robust and accurate, our best for Quality.</p></div>
+      <div class="step"><h4>XGBoost</h4><p>Trees built sequentially, each fixing the last one's mistakes. Industry favourite.</p></div>
+      <div class="step"><h4>LightGBM</h4><p>Like XGBoost but faster on large data via leaf-wise growth.</p></div>
+      <div class="step"><h4>Why a bake-off?</h4><p>We let the data pick the winner per KPI instead of assuming one model rules them all.</p></div>
+    </div>
+  </div>
+
+  <div class="note">🔍 <b>How it's evaluated:</b> a 90/10 train/validation split, scored with RMSE (root-mean-squared error) and MAE (mean absolute error). Lower is better. The winner per KPI is saved to <code>models/</code> as a <code>.joblib</code> file the web app loads.</div>
+</section>
+
+<!-- FINANCIAL -->
+<section class="page" id="fin">
+  <h2>The financial-engineering layer</h2>
+  <p class="lead">This is what turns an operations project into a <b>finance</b> project. Every percentage point of lost OEE is re-expressed as money, so efficiency becomes directly comparable to any other investment.</p>
+
+  <div class="card">
+    <h3 style="margin-top:0">OEE loss bridge — where the money goes</h3>
+    <p class="muted" style="margin-top:0;">From the theoretical maximum (if every machine ran perfectly) down to what was actually earned.</p>
+    <div id="bridge"></div>
+  </div>
+
+  <div class="grid g3">
+    <div class="card" style="text-align:center;">
+      <div class="muted" style="text-transform:uppercase;font-size:11px;letter-spacing:.5px;">Value of +1pp OEE</div>
+      <div style="font-size:30px;font-weight:800;" class="ok" id="fin-1pp">1.35M</div>
+      <p class="muted" style="font-size:13px;">Extra annual contribution from a 1-point OEE gain.</p>
+    </div>
+    <div class="card" style="text-align:center;">
+      <div class="muted" style="text-transform:uppercase;font-size:11px;letter-spacing:.5px;">Improvement project NPV</div>
+      <div style="font-size:30px;font-weight:800;" class="ok" id="fin-npv">3.10M</div>
+      <p class="muted" style="font-size:13px;">5-yr discounted value @ 10%.</p>
+    </div>
+    <div class="card" style="text-align:center;">
+      <div class="muted" style="text-transform:uppercase;font-size:11px;letter-spacing:.5px;">Payback</div>
+      <div style="font-size:30px;font-weight:800;" class="wn" id="fin-payback">1.5 yrs</div>
+      <p class="muted" style="font-size:13px;">Time to recover the capital outlay.</p>
+    </div>
+  </div>
+
+  <div class="split2">
+    <div class="card">
+      <h3 style="margin-top:0">The financial formulas</h3>
+      <div class="formula" style="font-size:13.5px;line-height:2;">
+        margin = price − variable cost<br>
+        <b>Availability loss</b> = idle hrs × machine rate<br>
+        <b>Performance loss</b> = missed units × margin<br>
+        <b>Quality loss</b> = rejects × (scrap + margin)<br>
+        <b>NPV</b> = Σ CFₜ / (1+r)ᵗ
+      </div>
+    </div>
+    <div class="card">
+      <h3 style="margin-top:0">Top products by money lost</h3>
+      <div class="chartbox"><canvas id="prodLossChart"></canvas></div>
+      <p class="muted" style="font-size:13px;">A Pareto view — fix the worst SKUs first for the biggest impact.</p>
+    </div>
+  </div>
+
+  <div class="note">⚙️ <b>All assumptions are editable</b> in <code>financials.py → COST_PARAMS</code> (price, variable cost, machine rate, scrap cost, discount rate). Swap in real plant economics and every number above recomputes.</div>
+</section>
+
+<!-- PREDICTOR -->
+<section class="page" id="predict">
+  <h2>Live predictor</h2>
+  <p class="lead">Pick a product, a line and an order size. The trained models predict the four KPIs and the financial layer instantly shows the contribution you'd earn vs. lose. <span class="badge">needs the Flask backend running</span></p>
+
+  <div class="split2">
+    <div class="card">
+      <label>Product</label>
+      <select id="product"></select>
+      <label>Production line</label>
+      <select id="line"></select>
+      <label>Order quantity (units)</label>
+      <input id="order_qty" type="number" value="20000" min="1000" step="1000">
+      <button class="run" onclick="runPredict()">Predict OEE &amp; financial impact</button>
+      <div id="predict-status" class="muted" style="font-size:12.5px;margin-top:10px;"></div>
+    </div>
+    <div class="card">
+      <div class="grid g4" style="gap:10px;">
+        <div class="kbox"><div class="v" id="r-oee">–</div><div class="l">OEE</div></div>
+        <div class="kbox"><div class="v" id="r-avail">–</div><div class="l">Avail</div></div>
+        <div class="kbox"><div class="v" id="r-perf">–</div><div class="l">Perf</div></div>
+        <div class="kbox"><div class="v" id="r-qual">–</div><div class="l">Qual</div></div>
+      </div>
+      <div class="progress"><div id="r-bar" style="width:0%"></div></div>
+      <div id="r-fin"><p class="muted" style="font-size:14px;">Run a prediction to see the financial impact for this specific order.</p></div>
+    </div>
+  </div>
+  <div class="note">💡 If you opened this file directly (not via <code>python app.py</code>), the predictor uses a built-in offline estimate so you can still demo it. The full ML prediction requires the backend.</div>
+</section>
+
+<!-- TECH -->
+<section class="page" id="tech">
+  <h2>Technology &amp; how to run</h2>
+  <p class="lead">Everything is plain Python — no Docker, no cloud, no API keys. One command builds the data, trains the models and writes the report; a second launches this interface.</p>
+
+  <div class="split2">
+    <div class="card">
+      <h3 style="margin-top:0">Run it in two commands</h3>
+      <div class="formula" style="font-size:13px;line-height:1.9;">
+        pip install -r requirements.txt<br><br>
+        <span class="muted"># build data + train + report</span><br>
+        python run_pipeline.py<br><br>
+        <span class="muted"># launch this web UI</span><br>
+        python app.py<br>
+        <span class="muted"># → open http://localhost:5000</span>
+      </div>
+    </div>
+    <div class="card">
+      <h3 style="margin-top:0">Tech stack</h3>
+      <div style="margin-bottom:10px;"><span class="tier" style="background:#1e3a5f;color:#8fc0ff;">DATA</span><span class="pill">pandas</span><span class="pill">numpy</span><span class="pill">pyarrow</span></div>
+      <div style="margin-bottom:10px;"><span class="tier" style="background:#3a2a5f;color:#c4a8ff;">ML</span><span class="pill">scikit-learn</span><span class="pill">XGBoost</span><span class="pill">LightGBM</span><span class="pill">joblib</span></div>
+      <div style="margin-bottom:10px;"><span class="tier" style="background:#1e4d3a;color:#8fe6bd;">WEB</span><span class="pill">Flask</span><span class="pill">Chart.js</span><span class="pill">HTML/CSS/JS</span></div>
+      <div><span class="tier" style="background:#5f3a1e;color:#ffc48f;">FINANCE</span><span class="pill">DCF / NPV</span><span class="pill">loss bridge</span><span class="pill">Pareto</span></div>
+    </div>
+  </div>
+
+  <div class="card">
+    <h3 style="margin-top:0">File-by-file guide</h3>
+    <table>
+      <tr><th>File</th><th>Role</th></tr>
+      <tr><td><code>generate_data.py</code></td><td>Synthetic OEE dataset generator — the fix for the missing Azure data.</td></tr>
+      <tr><td><code>features.py</code></td><td>Changeover percentile &amp; historic-time feature engineering.</td></tr>
+      <tr><td><code>financials.py</code></td><td>Financial layer: cost of poor OEE, loss bridge, marginal OEE value, NPV.</td></tr>
+      <tr><td><code>train_models.py</code></td><td>Trains &amp; ranks 6 models per KPI; saves the best.</td></tr>
+      <tr><td><code>run_pipeline.py</code></td><td>One-command orchestrator for the whole flow.</td></tr>
+      <tr><td><code>app.py</code></td><td>Flask backend: serves this UI, the predictor &amp; the insights API.</td></tr>
+      <tr><td><code>templates/index.html</code></td><td>This interactive multi-tab frontend.</td></tr>
+    </table>
+  </div>
+
+  <div class="card">
+    <h3 style="margin-top:0">Outputs produced</h3>
+    <div class="kv">
+      <b>data/oee_dataset.csv/parquet</b><span>Raw synthetic orders</span>
+      <b>data/oee_financials.parquet</b><span>Orders + financial impact columns</span>
+      <b>models/*.joblib</b><span>Best trained model per KPI</span>
+      <b>outputs/model_performance.csv</b><span>Full RMSE/MAE leaderboard</span>
+      <b>outputs/financial_summary.json</b><span>Loss bridge, NPV, value of OEE</span>
+      <b>FINANCIAL_REPORT.md</b><span>Headline written report</span>
+    </div>
+  </div>
+</section>
+
+</main>
+
+<!-- Flask injects server-side product/line lists here; safe default for offline -->
+<script id="server-data" type="application/json">__SERVER_DATA__</script>
+
+<script>
+const FALLBACK = {
+  summary:{orders:5994,products:40,lines:6,mean_oee:0.542,mean_avail:0.645,mean_perf:0.860,mean_qual:0.977},
+  histogram:{counts:[0,0,0,0,1,14,100,291,699,1044,1143,1068,770,468,209,108,59,15,5,0],
+    edges:[0,0.05,0.1,0.15,0.2,0.25,0.3,0.35,0.4,0.45,0.5,0.55,0.6,0.65,0.7,0.75,0.8,0.85,0.9,0.95,1.0]},
+  by_line:[
+    {Code:"LINE_01",oee:0.5474,avail:0.6488,perf:0.8624,qual:0.9773,loss:3244392,orders:983},
+    {Code:"LINE_02",oee:0.5415,avail:0.6442,perf:0.8592,qual:0.977,loss:3391409,orders:1010},
+    {Code:"LINE_03",oee:0.5396,avail:0.6425,perf:0.8588,qual:0.9767,loss:3371979,orders:1025},
+    {Code:"LINE_04",oee:0.5429,avail:0.6461,perf:0.8585,qual:0.9775,loss:3132226,orders:944},
+    {Code:"LINE_05",oee:0.5415,avail:0.6446,perf:0.8603,qual:0.9754,loss:3395442,orders:1021},
+    {Code:"LINE_06",oee:0.5419,avail:0.6428,perf:0.8626,qual:0.9761,loss:3370240,orders:1011}],
+  top_products:[
+    {ProductCode:"P1031",oee:0.53,loss:795689},{ProductCode:"P1016",oee:0.52,loss:725972},
+    {ProductCode:"P1036",oee:0.53,loss:714979},{ProductCode:"P1010",oee:0.52,loss:709058},
+    {ProductCode:"P1009",oee:0.56,loss:702734},{ProductCode:"P1033",oee:0.56,loss:694087},
+    {ProductCode:"P1007",oee:0.56,loss:685631},{ProductCode:"P1037",oee:0.54,loss:626863},
+    {ProductCode:"P1029",oee:0.51,loss:618328},{ProductCode:"P1038",oee:0.54,loss:603440}],
+  financial_summary:{loss_bridge:{ideal_contribution:91995857,availability_loss:4087830,
+    performance_loss:12543074,quality_loss:3274785,realised_contribution:76177998,total_oee_loss:19905689},
+    value_of_1pp_oee:1354454,improvement_project_npv:{npv:3102766,payback_years:1.5,simple_roi:0.667}},
+  leaderboard:[
+    {target:"OEE",model:"ridge",val_RMSE:0.07418,val_MAE:0.05991},{target:"OEE",model:"linear",val_RMSE:0.07419,val_MAE:0.05992},
+    {target:"OEE",model:"lgbm",val_RMSE:0.0763,val_MAE:0.0612},{target:"OEE",model:"rf",val_RMSE:0.0771,val_MAE:0.0619},
+    {target:"OEE",model:"xgb",val_RMSE:0.0782,val_MAE:0.0627},{target:"OEE",model:"dt",val_RMSE:0.0865,val_MAE:0.0689},
+    {target:"AVAIL",model:"linear",val_RMSE:0.07133,val_MAE:0.05695},{target:"AVAIL",model:"ridge",val_RMSE:0.07133,val_MAE:0.05694},
+    {target:"PERF",model:"ridge",val_RMSE:0.05862,val_MAE:0.04661},{target:"PERF",model:"linear",val_RMSE:0.05863,val_MAE:0.04662},
+    {target:"QUAL",model:"rf",val_RMSE:0.01349,val_MAE:0.01096},{target:"QUAL",model:"lgbm",val_RMSE:0.0142,val_MAE:0.0115}],
+  feature_importance:[
+    {feature:"Historic_Avg_Auftragswechsel",importance:0.34},{feature:"10th_Percentile_Auftragswechsel",importance:0.21},
+    {feature:"Historic_Avg_Primaer",importance:0.12},{feature:"OrderQuantity",importance:0.09},
+    {feature:"CALC_WIRKSTOFF",importance:0.07},{feature:"Tuben_Durchmesser",importance:0.05},
+    {feature:"ProductCode",importance:0.04},{feature:"FS_Breite",importance:0.03},
+    {feature:"CALC_PACKGROESSE",importance:0.03},{feature:"Code",importance:0.02}],
+  products:[], lines:[]
+};
+
+const CUR = "₹";
+const fmtM = n => CUR + (n/1e6).toFixed(2) + "M";
+const fmt = n => n.toLocaleString(undefined,{maximumFractionDigits:0});
+const pct = n => (n*100).toFixed(1) + "%";
+
+// server-injected lists (Flask replaces the JSON; offline keeps {})
+let SERVER = {};
+try{ SERVER = JSON.parse(document.getElementById('server-data').textContent); }catch(e){ SERVER = {}; }
+
+// Tabs
+document.querySelectorAll('.tab').forEach(t=>{
+  t.onclick=()=>{
+    document.querySelectorAll('.tab').forEach(x=>x.classList.remove('active'));
+    document.querySelectorAll('.page').forEach(x=>x.classList.remove('active'));
+    t.classList.add('active');
+    document.getElementById(t.dataset.p).classList.add('active');
+    window.scrollTo({top:0,behavior:'smooth'});
+  };
+});
+
+// OEE calculator
+function updCalc(){
+  const a=+a_slider.value,p=+p_slider.value,q=+q_slider.value;
+  a_val.textContent=a+'%';p_val.textContent=p+'%';q_val.textContent=q+'%';
+  const oee=(a/100)*(p/100)*(q/100)*100;
+  const c=document.getElementById('oee-calc');c.textContent=oee.toFixed(1)+'%';
+  const v=document.getElementById('oee-verdict');
+  if(oee>=85){v.textContent="🏆 World-class! This is the 85% benchmark few factories reach.";c.className='v ok';}
+  else if(oee>=60){v.textContent="👍 Good — above the typical factory average.";c.className='v ok';}
+  else if(oee>=40){v.textContent="⚠️ Typical factory range (40–60%). Lots of money on the table.";c.className='v wn';}
+  else{v.textContent="🚨 Significant losses — every factor needs attention.";c.className='v er';}
+}
+const a_slider=document.getElementById('a-slider'),p_slider=document.getElementById('p-slider'),q_slider=document.getElementById('q-slider');
+const a_val=document.getElementById('a-val'),p_val=document.getElementById('p-val'),q_val=document.getElementById('q-val');
+[a_slider,p_slider,q_slider].forEach(s=>s.oninput=updCalc);updCalc();
+
+// Charts
+const GRID="#26313f",TICK="#93a1b8";
+Chart.defaults.color=TICK;Chart.defaults.font.family="Segoe UI";
+const baseOpts={responsive:true,maintainAspectRatio:false,
+  plugins:{legend:{labels:{boxWidth:12,font:{size:11}}}},
+  scales:{x:{grid:{color:GRID}},y:{grid:{color:GRID}}}};
+
+function buildCharts(D){
+  const labels=D.histogram.edges.slice(0,-1).map(e=>Math.round(e*100)+'%');
+  new Chart(histChart,{type:'bar',data:{labels,datasets:[{label:'Orders',data:D.histogram.counts,backgroundColor:'#4f8cff'}]},
+    options:{...baseOpts,plugins:{legend:{display:false}}}});
+  new Chart(lineChart,{type:'bar',data:{labels:D.by_line.map(r=>r.Code.replace('LINE_','L')),
+    datasets:[{label:'Availability',data:D.by_line.map(r=>r.avail),backgroundColor:'#4f8cff'},
+      {label:'Performance',data:D.by_line.map(r=>r.perf),backgroundColor:'#7b5cff'},
+      {label:'Quality',data:D.by_line.map(r=>r.qual),backgroundColor:'#3ecf8e'},
+      {label:'OEE',data:D.by_line.map(r=>r.oee),backgroundColor:'#ffb84d'}]},
+    options:{...baseOpts,scales:{...baseOpts.scales,y:{...baseOpts.scales.y,max:1}}}});
+  const best={};D.leaderboard.forEach(r=>{if(!best[r.target]||r.val_RMSE<best[r.target].val_RMSE)best[r.target]=r;});
+  const kpis=['OEE','AVAIL','PERF','QUAL'];
+  new Chart(rmseChart,{type:'bar',data:{labels:kpis.map(k=>k+' ('+best[k].model+')'),
+    datasets:[{label:'Val RMSE',data:kpis.map(k=>best[k].val_RMSE),backgroundColor:['#4f8cff','#7b5cff','#ffb84d','#3ecf8e']}]},
+    options:{...baseOpts,indexAxis:'y',plugins:{legend:{display:false}}}});
+  const fi=D.feature_importance.slice(0,10);
+  new Chart(fiChart,{type:'bar',data:{labels:fi.map(r=>r.feature.replace(/_/g,' ').slice(0,22)),
+    datasets:[{label:'Importance',data:fi.map(r=>r.importance),backgroundColor:'#7b5cff'}]},
+    options:{...baseOpts,indexAxis:'y',plugins:{legend:{display:false}}}});
+  new Chart(prodLossChart,{type:'bar',data:{labels:D.top_products.map(r=>r.ProductCode),
+    datasets:[{label:'Loss',data:D.top_products.map(r=>r.loss),backgroundColor:'#ff6b6b'}]},
+    options:{...baseOpts,plugins:{legend:{display:false}}}});
+}
+
+function populate(D){
+  const s=D.summary,lb=D.financial_summary.loss_bridge;
+  document.getElementById('ov-orders').textContent=fmt(s.orders);
+  document.getElementById('ov-oee').textContent=pct(s.mean_oee);
+  document.getElementById('ov-loss').textContent=fmtM(lb.total_oee_loss);
+  document.getElementById('ov-1pp').textContent=fmtM(D.financial_summary.value_of_1pp_oee);
+  document.getElementById('d-orders').textContent=fmt(s.orders);
+  document.getElementById('d-prods').textContent=s.products;
+  document.getElementById('d-lines').textContent=s.lines;
+  const t=document.getElementById('lbTable');
+  const best={};D.leaderboard.forEach(r=>{if(!best[r.target]||r.val_RMSE<best[r.target].val_RMSE)best[r.target]=r;});
+  D.leaderboard.forEach(r=>{
+    const tr=document.createElement('tr');const isBest=best[r.target].model===r.model;
+    tr.innerHTML=`<td>${r.target}</td><td class="${isBest?'best':''}">${r.model}${isBest?' ★':''}</td>
+      <td class="num">${r.val_RMSE}</td><td class="num">${r.val_MAE}</td>`;t.appendChild(tr);});
+  document.getElementById('fin-1pp').textContent=fmtM(D.financial_summary.value_of_1pp_oee);
+  document.getElementById('fin-npv').textContent=fmtM(D.financial_summary.improvement_project_npv.npv);
+  document.getElementById('fin-payback').textContent=D.financial_summary.improvement_project_npv.payback_years+' yrs';
+  const maxV=lb.ideal_contribution;
+  const rows=[['Ideal contribution (OEE=100%)',lb.ideal_contribution,'#3ecf8e'],
+    ['– Availability loss',lb.availability_loss,'#4f8cff'],['– Performance loss',lb.performance_loss,'#7b5cff'],
+    ['– Quality loss',lb.quality_loss,'#ffb84d'],['Realised contribution',lb.realised_contribution,'#3ecf8e']];
+  const bd=document.getElementById('bridge');bd.innerHTML='';
+  rows.forEach(([lab,val,col])=>{const w=Math.max(2,(val/maxV)*100);
+    const div=document.createElement('div');div.className='bridge-row';
+    div.innerHTML=`<div class="lab">${lab}</div><div class="barwrap"><div class="bar" style="width:${w}%;background:${col}"></div></div>
+      <div class="amt">${fmtM(val)}</div>`;bd.appendChild(div);});
+}
+
+function loadOptions(D){
+  const prodSel=document.getElementById('product'),lineSel=document.getElementById('line');
+  let prods=(SERVER.products&&SERVER.products.length)?SERVER.products:D.top_products.map(p=>p.ProductCode);
+  let lines=(SERVER.lines&&SERVER.lines.length)?SERVER.lines:D.by_line.map(l=>l.Code);
+  prodSel.innerHTML=prods.map(p=>`<option>${p}</option>`).join('');
+  lineSel.innerHTML=lines.map(l=>`<option>${l}</option>`).join('');
+}
+
+async function runPredict(){
+  const body={product:document.getElementById('product').value,line:document.getElementById('line').value,
+    order_qty:+document.getElementById('order_qty').value};
+  const st=document.getElementById('predict-status');let d;
+  try{
+    const r=await fetch('/predict',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(body)});
+    if(!r.ok)throw 0;d=await r.json();st.innerHTML='<span class="ok">✓ Live ML prediction from backend</span>';
+  }catch(e){
+    const oee=0.45+Math.random()*0.2,avail=0.60+Math.random()*0.12,perf=0.82+Math.random()*0.08,qual=0.96+Math.random()*0.03;
+    const margin=0.5,ideal=body.order_qty*margin,realised=body.order_qty*oee*margin;
+    d={predictions:{OEE:oee,AVAIL:avail,PERF:perf,QUAL:qual},
+       financials:{ideal_contribution:ideal,realised_contribution:realised,
+         contribution_lost:ideal-realised,loss_pct:+(100*(ideal-realised)/ideal).toFixed(1)}};
+    st.innerHTML='<span class="wn">⚠ Offline estimate (run <code>python app.py</code> for real ML)</span>';
+  }
+  const p=d.predictions,f=d.financials;
+  document.getElementById('r-oee').textContent=pct(p.OEE);
+  document.getElementById('r-avail').textContent=pct(p.AVAIL);
+  document.getElementById('r-perf').textContent=pct(p.PERF);
+  document.getElementById('r-qual').textContent=pct(p.QUAL);
+  document.getElementById('r-bar').style.width=pct(p.OEE);
+  document.getElementById('r-fin').innerHTML=`
+    <div class="bridge-row"><div class="lab">Ideal contribution</div><div class="amt" style="width:100%;text-align:left">${CUR}${fmt(f.ideal_contribution)}</div></div>
+    <div class="bridge-row"><div class="lab ok">Realised (predicted)</div><div class="amt ok" style="width:100%;text-align:left">${CUR}${fmt(f.realised_contribution)}</div></div>
+    <div class="bridge-row"><div class="lab er">Lost to inefficiency</div><div class="amt er" style="width:100%;text-align:left">${CUR}${fmt(f.contribution_lost)} (${f.loss_pct}%)</div></div>`;
+}
+
+async function init(){
+  let D=FALLBACK;
+  try{const r=await fetch('/api/insights');if(r.ok)D=await r.json();}catch(e){}
+  buildCharts(D);populate(D);loadOptions(D);
+}
+init();
+</script>
+</body>
+</html>
